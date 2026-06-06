@@ -1,0 +1,392 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>wellthen.xyz — a contemplative pause</title>
+  <style>
+    /* ============================================================
+       Brutalist · Swiss Industrial Print
+       Newsprint canvas + black grotesque + hazard-red accent
+       ============================================================ */
+    :root {
+      --bg:      oklch(96% 0.005 95);
+      --surface: oklch(100% 0 0);
+      --fg:      oklch(12% 0.03 100);
+      --muted:   oklch(45% 0.02 100);
+      --border:  oklch(88% 0.003 95);
+      --accent:  oklch(52% 0.20 28);
+      --grid:    oklch(88% 0.002 95);
+
+      --font-display: 'Helvetica Neue', Helvetica, 'Arial Black', 'Arial Bold', system-ui, sans-serif;
+      --font-body:    ui-monospace, 'IBM Plex Mono', 'JetBrains Mono', 'SF Mono', Menlo, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: var(--font-body);
+      font-size: 14px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    /* Hairline Swiss grid — background texture */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        repeating-linear-gradient(
+          0deg,
+          transparent,
+          transparent 79px,
+          var(--grid) 79px,
+          var(--grid) 80px
+        ),
+        repeating-linear-gradient(
+          90deg,
+          transparent,
+          transparent 79px,
+          var(--grid) 79px,
+          var(--grid) 80px
+        );
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Page container */
+    .page {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100%;
+      padding: clamp(16px, 3vw, 40px);
+    }
+
+    /* Header — domain label */
+    .header {
+      position: fixed;
+      top: clamp(12px, 2vw, 24px);
+      left: clamp(12px, 2vw, 24px);
+      font-family: var(--font-body);
+      font-size: clamp(10px, 1vw, 12px);
+      color: var(--muted);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      z-index: 10;
+    }
+
+    /* ASCII decorator — top right */
+    .ascii-decor {
+      position: fixed;
+      top: clamp(12px, 2vw, 24px);
+      right: clamp(12px, 2vw, 24px);
+      font-family: var(--font-body);
+      font-size: clamp(9px, 0.9vw, 11px);
+      color: var(--muted);
+      letter-spacing: 0.06em;
+      white-space: pre;
+      line-height: 1.3;
+      z-index: 10;
+      text-align: right;
+      opacity: 0.5;
+    }
+
+    /* Main content area */
+    .main {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: clamp(8px, 1.5vw, 20px);
+      position: relative;
+      z-index: 2;
+      cursor: pointer;
+    }
+
+    /* The big display text */
+    .display {
+      font-family: var(--font-display);
+      font-size: clamp(56px, 12vw, 180px);
+      font-weight: 900;
+      line-height: 0.95;
+      letter-spacing: -0.03em;
+      color: var(--fg);
+      text-transform: lowercase;
+      transition: color 0.3s;
+    }
+
+    .display .accent {
+      color: var(--accent);
+    }
+
+    /* Completion text — the interactive part */
+    .completion {
+      font-family: var(--font-display);
+      font-size: clamp(32px, 6vw, 80px);
+      font-weight: 200;
+      line-height: 1.1;
+      letter-spacing: -0.01em;
+      color: var(--fg);
+      min-height: clamp(44px, 7vw, 100px);
+      display: flex;
+      align-items: center;
+      gap: 0;
+      position: relative;
+      transition: opacity 0.25s;
+    }
+
+    .completion.fading {
+      opacity: 0;
+    }
+
+    /* Blinking cursor */
+    .cursor {
+      display: inline-block;
+      width: clamp(3px, 0.4vw, 5px);
+      height: clamp(32px, 6vw, 80px);
+      background: var(--accent);
+      margin-left: 2px;
+      animation: blink 0.8s step-end infinite;
+      vertical-align: baseline;
+      align-self: center;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0; }
+    }
+
+    /* Hint — subtle */
+    .hint {
+      font-family: var(--font-body);
+      font-size: clamp(10px, 1vw, 12px);
+      color: var(--muted);
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      opacity: 0;
+      transition: opacity 0.6s 1.5s;
+      position: absolute;
+      bottom: clamp(-24px, -3vw, -32px);
+      left: 50%;
+      transform: translateX(-50%);
+      white-space: nowrap;
+    }
+
+    .hint.visible {
+      opacity: 0.6;
+    }
+
+    /* Footer */
+    .footer {
+      position: fixed;
+      bottom: clamp(12px, 2vw, 24px);
+      left: 50%;
+      transform: translateX(-50%);
+      font-family: var(--font-body);
+      font-size: clamp(9px, 0.8vw, 11px);
+      color: var(--muted);
+      letter-spacing: 0.08em;
+      text-align: center;
+      z-index: 10;
+    }
+
+    .footer span {
+      opacity: 0.4;
+    }
+
+    /* Divider line */
+    .divider {
+      position: fixed;
+      bottom: clamp(36px, 3.5vw, 48px);
+      left: clamp(12px, 2vw, 24px);
+      right: clamp(12px, 2vw, 24px);
+      height: 1px;
+      background: var(--border);
+      z-index: 10;
+      opacity: 0.7;
+    }
+
+    /* Horizontal rule style divider at top too */
+    .divider-top {
+      position: fixed;
+      top: clamp(36px, 3.5vw, 48px);
+      left: clamp(12px, 2vw, 24px);
+      right: clamp(12px, 2vw, 24px);
+      height: 1px;
+      background: var(--border);
+      z-index: 10;
+      opacity: 0.7;
+    }
+
+    /* Reduced motion */
+    @media (prefers-reduced-motion: reduce) {
+      .cursor { animation: none; opacity: 1; }
+      .completion { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <!-- Header -->
+    <div class="header">wellthen.xyz</div>
+
+    <!-- ASCII decorator — top right -->
+    <div class="ascii-decor" aria-hidden="true">/* . . . . . */</div>
+
+    <!-- Hairline dividers -->
+    <div class="divider-top" aria-hidden="true"></div>
+    <div class="divider" aria-hidden="true"></div>
+
+    <!-- Main interactive element -->
+    <main class="main" id="main" aria-label="Interactive phrase — click to continue">
+      <h1 class="display">
+        well,<br />then<span class="accent">…</span>
+      </h1>
+      <div class="completion" id="completion" aria-live="polite">
+        <span id="completion-text"></span><span class="cursor" id="cursor" aria-hidden="true"></span>
+      </div>
+      <div class="hint visible" id="hint">click anywhere to continue</div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+      <span>&copy; 2025 wellthen.xyz &mdash; a contemplative pause</span>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const completions = [
+        'let\'s begin.',
+        'here we are.',
+        'what now?',
+        'why not?',
+        'carry on.',
+        'so it goes.',
+        'take your time.',
+        'one more step.'
+      ];
+
+      const completionEl = document.getElementById('completion');
+      const completionText = document.getElementById('completion-text');
+      const cursorEl = document.getElementById('cursor');
+      const hintEl = document.getElementById('hint');
+      const body = document.body;
+
+      let currentIndex = -1;
+      let isTyping = false;
+      let typingTimer = null;
+
+      function typeOut(text, callback) {
+        let i = 0;
+        completionText.textContent = '';
+        cursorEl.style.display = 'inline-block';
+
+        function tick() {
+          if (i < text.length) {
+            completionText.textContent += text.charAt(i);
+            i++;
+            typingTimer = setTimeout(tick, 60 + Math.random() * 40);
+          } else {
+            cursorEl.style.display = 'none';
+            if (callback) callback();
+          }
+        }
+
+        tick();
+      }
+
+      function cycleCompletion() {
+        if (isTyping) {
+          // Skip typing — show full text immediately
+          clearTimeout(typingTimer);
+          completionText.textContent = completions[currentIndex];
+          cursorEl.style.display = 'none';
+          isTyping = false;
+          return;
+        }
+
+        // Move to next completion
+        currentIndex = (currentIndex + 1) % completions.length;
+        const text = completions[currentIndex];
+
+        // Fade out, type new
+        completionEl.classList.add('fading');
+        setTimeout(() => {
+          completionEl.classList.remove('fading');
+          isTyping = true;
+          typeOut(text, () => {
+            isTyping = false;
+          });
+        }, 250);
+
+        // Hide hint after first interaction
+        if (hintEl) {
+          hintEl.classList.remove('visible');
+        }
+      }
+
+      function handleInteraction(e) {
+        e.preventDefault();
+        // Don't trigger on text selection
+        if (window.getSelection().toString().length > 0) return;
+        cycleCompletion();
+      }
+
+      // Click/tap anywhere
+      body.addEventListener('click', handleInteraction);
+      body.addEventListener('touchend', function (e) {
+        // Prevent double-fire on touch devices
+        e.preventDefault();
+        handleInteraction(e);
+      });
+
+      // Keyboard
+      document.addEventListener('keydown', function (e) {
+        if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowRight') {
+          e.preventDefault();
+          cycleCompletion();
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          currentIndex = Math.max(-1, currentIndex - 1);
+          if (currentIndex >= 0) {
+            completionEl.classList.add('fading');
+            setTimeout(() => {
+              completionEl.classList.remove('fading');
+              isTyping = true;
+              typeOut(completions[currentIndex], () => { isTyping = false; });
+            }, 250);
+          } else {
+            completionText.textContent = '';
+            cursorEl.style.display = 'inline-block';
+          }
+        }
+      });
+
+      // Initial state: show cursor, empty completion
+      completionText.textContent = '';
+      cursorEl.style.display = 'inline-block';
+    })();
+  </script>
+</body>
+</html>
